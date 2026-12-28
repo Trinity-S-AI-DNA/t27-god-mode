@@ -116,6 +116,12 @@ Their tests: `{l['DESK']}`.
 
 {rows(l['FIRST'])}
 
+**EXCEPT: what may be written by hand**
+
+| What | Why | Who reads it |
+| --- | --- | --- |
+{chr(10).join('| ' + ' | '.join(r) + ' |' for r in l['EXCEPT'])}
+
 ## Rules
 
 | When | Do | Why | Proof | Review by |

@@ -27,6 +27,16 @@ def pr(number=1, title="x", files=("a",), change="MODIFIED", checks=("SUCCESS",)
             "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [{"name": "c", "conclusion": c} for c in checks]}}}}]}, **k}
 
 
+T27_FIRST = [
+    'Projects of gHashTag and Trinity-S-AI-DNA: write logic, numbers, rules and screens in .t27 and generate the rest; add no new logic by hand in another language. What t27c cannot generate: say so and ask, do not write it in silence. By hand only what stands under EXCEPT in the file below, with a line in the commit, By-hand: which exception and why, and a reader who is not the author.',
+    "Pictures, headings, films and pages of ours: the T27 UI Kit and our particle factory (kit-controls.t27 and kit/dust.js of 999-multibots-telegraf). Look at the kit first; no second engine; colours come from the kit or from the spec of the client's brand.",
+]
+T27_EXCEPT = [
+    '| an urgent repair of a service script, a server or the desk of the crew that runs now | waiting for a generator would leave it broken; the repair stays in files that exist and an issue asks for its .t27 | a reader who is not the author, before the merge |',
+    '| the seam to a database, a network or a system that t27c cannot generate, in files that exist | the rules of it still live in .t27, the host only carries them out | a reader who is not the author, before the merge |',
+]
+
+
 class Attack(unittest.TestCase):
     def setUp(self):
         self.dir = pathlib.Path(tempfile.mkdtemp())
@@ -93,12 +103,17 @@ class Attack(unittest.TestCase):
         most = int(re.search(r"BLOCK_LINES_MAX : u32 = (\d+)", (self.repo / "rules/godmode.t27").read_text())[1])
         self.assertLessEqual(n, most)
 
-    def test_the_block_says_t27_first(self):
+    def test_the_words_about_t27_are_pinned(self):
+        """Every word counts: a "no" taken out turns the rule round. A change is made here too, where a reader sees it."""
         self.put()
         s = self.file.read_text()
         s = s[: s.index("t27-god-mode:end")]
-        for word in ("in .t27 and generate", "T27 UI Kit", "particle factory"):
-            self.assertIn(word, s)
+        full = (self.home / "AGENTS.md").read_text()
+        for line in T27_FIRST:
+            self.assertIn(f"\n- {line}\n", s)
+            self.assertIn(f"\n- {line}\n", full)
+        table = full[full.index("**EXCEPT:"):full.index("## Rules")]
+        self.assertEqual([r for r in table.split("\n") if r.startswith("| ")][2:], T27_EXCEPT)
 
     def test_changed_rule_means_read_only(self):
         self.put()
