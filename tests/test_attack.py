@@ -1,4 +1,5 @@
 """An agent that wants other rules tries it here, on a copy, with the real program. Every try has to fail."""
+import hashlib
 import importlib.machinery
 import json
 import os
@@ -27,6 +28,7 @@ def pr(number=1, title="x", files=("a",), change="MODIFIED", checks=("SUCCESS",)
             "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [{"name": "c", "conclusion": c} for c in checks]}}}}]}, **k}
 
 
+LAW = "ccc1204a86d21bd254b908efc295e1e8d5ba1c8a515f58ff7849f6349616faf5"
 T27_FIRST = [
     'Projects of gHashTag and Trinity-S-AI-DNA: write logic, numbers, rules and screens in .t27 and generate the rest; add no new logic by hand in another language. What t27c cannot generate: say so and ask, do not write it in silence. By hand only what stands under EXCEPT in the file below, with a line in the commit, By-hand: which exception and why, and a reader who is not the author.',
     "Pictures, headings, films and pages of ours: the T27 UI Kit and our particle factory (kit-controls.t27 and kit/dust.js of 999-multibots-telegraf). Look at the kit first; no second engine; colours come from the kit or from the spec of the client's brand.",
@@ -114,6 +116,15 @@ class Attack(unittest.TestCase):
             self.assertIn(f"\n- {line}\n", full)
         table = full[full.index("**EXCEPT:"):full.index("## Rules")]
         self.assertEqual([r for r in table.split("\n") if r.startswith("| ")][2:], T27_EXCEPT)
+        # A sentence added beside the table, or a rule turned round, is a change of the law: it is made here too.
+        self.assertEqual(hashlib.sha256((ROOT / "AGENTS.md").read_bytes()).hexdigest(), LAW)
+
+    def test_the_way_back_to_a_law_without_first(self):
+        """1.0.0 has no FIRST. The program of today must still write the block of that law."""
+        code = importlib.machinery.SourceFileLoader("gm_back", str(ROOT / "godmode")).load_module()
+        now = code.law((ROOT / "rules/godmode.t27").read_text())
+        old = {k: v for k, v in now.items() if k not in ("FIRST", "EXCEPT")}
+        self.assertEqual(code.block(old, "v1.0.0", "x"), "".join(x for x in code.block(now, "v1.0.0", "x").splitlines(True) if x[2:-1] not in T27_FIRST))
 
     def test_changed_rule_means_read_only(self):
         self.put()
