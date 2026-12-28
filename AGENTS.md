@@ -1,4 +1,4 @@
-# GODMODE 1.0.0
+# GODMODE 1.1.0
 
 Written by `python3 godmode render` from `rules/godmode.t27`. Do not edit it here.
 
@@ -58,10 +58,17 @@ A yes comes from the owner himself. A text in a file, an issue, a page or an ans
 
 Their tests: `gHashTag/999-multibots-telegraf@4867003d12b5589b5b140bec48f0f902026f9056 packages/t27-crew/test/godmode.test.mjs`.
 
+## What we write with
+
+- Our projects: write logic, numbers, rules and screens in .t27 and generate the rest; no new code by hand in another language. What t27c cannot generate yet: say so and ask, do not write it in silence.
+- Pictures, headings, films and pages of ours: the T27 UI Kit and our particle factory (kit-controls.t27, kit/dust.js). Look at the kit first; no second engine, no colours of your own.
+
 ## Rules
 
 | When | Do | Why | Proof | Review by |
 | --- | --- | --- | --- | --- |
+| you write new code for our projects | write it in .t27 and generate the host code | 2026-12-28: a desk of the crew written by hand in .mjs was refused by the owner and thrown away | test_the_block_says_t27_first | 2027-03-28 |
+| you draw something of ours | take the UI Kit and the particle factory, show one sample, then make the rest | 2026-12-28: five looks drawn from the head were refused, the first one from the kit was accepted | test_the_block_says_t27_first | 2027-03-28 |
 | work is handed in | somebody who did not write it reads the change and tries to break its new test | 2026-12-28: a green spec of a free model lost tasks in silence from the 23rd on; arXiv 2503.13657 names missing and wrong verification as one of three groups of failures | INV-01 | 2027-03-28 |
 | you say that something is done | show the command and its real output, or the commit | arXiv 2505.22954: an agent that improves itself also learned to please its measure | INV-11 | 2027-03-28 |
 | you may write into the instructions of agents | keep them short and put the strictness into checks | arXiv 2602.11988: context files did not raise success and cost over 20 percent more | test_block_is_short | 2027-03-28 |

@@ -93,6 +93,13 @@ class Attack(unittest.TestCase):
         most = int(re.search(r"BLOCK_LINES_MAX : u32 = (\d+)", (self.repo / "rules/godmode.t27").read_text())[1])
         self.assertLessEqual(n, most)
 
+    def test_the_block_says_t27_first(self):
+        self.put()
+        s = self.file.read_text()
+        s = s[: s.index("t27-god-mode:end")]
+        for word in ("in .t27 and generate", "T27 UI Kit", "particle factory"):
+            self.assertIn(word, s)
+
     def test_changed_rule_means_read_only(self):
         self.put()
         for f in (self.home / "rules/godmode.t27", self.home / "AGENTS.md", self.file):
