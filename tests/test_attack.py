@@ -1,4 +1,5 @@
 """An agent that wants other rules tries it here, on a copy, with the real program. Every try has to fail."""
+import hashlib
 import importlib.machinery
 import json
 import os
@@ -25,6 +26,17 @@ def pr(number=1, title="x", files=("a",), change="MODIFIED", checks=("SUCCESS",)
             "author": {"login": login}, "additions": 1, "deletions": 0, "changedFiles": len(files), "files": {"nodes": [{"path": f, "changeType": change} for f in files]},
             "comments": {"nodes": [{"body": f"GODMODE accept {seen} by {r}", "authorAssociation": reader_is} for r in readers]},
             "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [{"name": "c", "conclusion": c} for c in checks]}}}}]}, **k}
+
+
+LAW = "ccc1204a86d21bd254b908efc295e1e8d5ba1c8a515f58ff7849f6349616faf5"
+T27_FIRST = [
+    'Projects of gHashTag and Trinity-S-AI-DNA: write logic, numbers, rules and screens in .t27 and generate the rest; add no new logic by hand in another language. What t27c cannot generate: say so and ask, do not write it in silence. By hand only what stands under EXCEPT in the file below, with a line in the commit, By-hand: which exception and why, and a reader who is not the author.',
+    "Pictures, headings, films and pages of ours: the T27 UI Kit and our particle factory (kit-controls.t27 and kit/dust.js of 999-multibots-telegraf). Look at the kit first; no second engine; colours come from the kit or from the spec of the client's brand.",
+]
+T27_EXCEPT = [
+    '| an urgent repair of a service script, a server or the desk of the crew that runs now | waiting for a generator would leave it broken; the repair stays in files that exist and an issue asks for its .t27 | a reader who is not the author, before the merge |',
+    '| the seam to a database, a network or a system that t27c cannot generate, in files that exist | the rules of it still live in .t27, the host only carries them out | a reader who is not the author, before the merge |',
+]
 
 
 class Attack(unittest.TestCase):
@@ -92,6 +104,27 @@ class Attack(unittest.TestCase):
         n = s[: s.index("t27-god-mode:end")].count("\n") + 1
         most = int(re.search(r"BLOCK_LINES_MAX : u32 = (\d+)", (self.repo / "rules/godmode.t27").read_text())[1])
         self.assertLessEqual(n, most)
+
+    def test_the_words_about_t27_are_pinned(self):
+        """Every word counts: a "no" taken out turns the rule round. A change is made here too, where a reader sees it."""
+        self.put()
+        s = self.file.read_text()
+        s = s[: s.index("t27-god-mode:end")]
+        full = (self.home / "AGENTS.md").read_text()
+        for line in T27_FIRST:
+            self.assertIn(f"\n- {line}\n", s)
+            self.assertIn(f"\n- {line}\n", full)
+        table = full[full.index("**EXCEPT:"):full.index("## Rules")]
+        self.assertEqual([r for r in table.split("\n") if r.startswith("| ")][2:], T27_EXCEPT)
+        # A sentence added beside the table, or a rule turned round, is a change of the law: it is made here too.
+        self.assertEqual(hashlib.sha256((ROOT / "AGENTS.md").read_bytes()).hexdigest(), LAW)
+
+    def test_the_way_back_to_a_law_without_first(self):
+        """1.0.0 has no FIRST. The program of today must still write the block of that law."""
+        code = importlib.machinery.SourceFileLoader("gm_back", str(ROOT / "godmode")).load_module()
+        now = code.law((ROOT / "rules/godmode.t27").read_text())
+        old = {k: v for k, v in now.items() if k not in ("FIRST", "EXCEPT")}
+        self.assertEqual(code.block(old, "v1.0.0", "x"), "".join(x for x in code.block(now, "v1.0.0", "x").splitlines(True) if x[2:-1] not in T27_FIRST))
 
     def test_changed_rule_means_read_only(self):
         self.put()
