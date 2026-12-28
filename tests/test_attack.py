@@ -69,6 +69,8 @@ class Attack(unittest.TestCase):
         self.assertEqual(self.file.read_text(), "# Mine\n\nstays\n")
         self.assertEqual(self.put()[0], 0)
         self.assertEqual(self.put()[0], 0, "twice is the same as once")
+        kept = [p.read_text() for p in (self.home / "before").iterdir()]
+        self.assertEqual(kept, ["# Mine\n\nstays\n"], "the file as it was, once")
         self.assertEqual(self.file.read_text().count("t27-god-mode:begin"), 1)
         self.assertIn("stays", self.file.read_text())
         self.assertRegex(self.god("verify", at=self.home)[1], "^OK v1.0.0")

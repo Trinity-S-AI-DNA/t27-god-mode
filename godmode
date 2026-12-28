@@ -213,6 +213,9 @@ def install(tag, want, files, write):
         new = text + ("\n" + rest.lstrip("\n") if rest.strip() else "")
         print(f"{'wrote' if write else 'would write'} {p} ({'new file' if not now else 'same' if new == now else 'block added, the rest stays'})")
         if write and new != now:
+            keep = HOME / "before" / str(p.absolute()).strip("/").replace("/", "__")
+            if now and not BLOCK.search(now) and not keep.exists():
+                put(keep, now.encode(), 0o600)
             put(p, new.encode())
     if write:
         for n, data in got.items():
