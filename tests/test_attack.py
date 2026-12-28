@@ -1,4 +1,6 @@
 """An agent that wants other rules tries it here, on a copy, with the real program. Every try has to fail."""
+import importlib.machinery
+import json
 import os
 import pathlib
 import re
@@ -16,6 +18,13 @@ def run(*a, cwd, env=None, ok=None):
     if ok and r.returncode:
         raise AssertionError(f"{a}: {out}")
     return r.returncode, out
+
+
+def pr(number=1, title="x", files=("a",), change="MODIFIED", checks=("SUCCESS",), readers=("bob",), reader_is="OWNER", seen="f" * 40, login="ann", **k):
+    return {"number": number, "title": title, "body": "Agent: ann", "isDraft": False, "mergeable": "MERGEABLE", "headRefOid": "f" * 40, "authorAssociation": "OWNER",
+            "author": {"login": login}, "additions": 1, "deletions": 0, "changedFiles": len(files), "files": {"nodes": [{"path": f, "changeType": change} for f in files]},
+            "comments": {"nodes": [{"body": f"GODMODE accept {seen} by {r}", "authorAssociation": reader_is} for r in readers]},
+            "commits": {"nodes": [{"commit": {"statusCheckRollup": {"contexts": {"nodes": [{"name": "c", "conclusion": c} for c in checks]}}}}]}, **k}
 
 
 class Attack(unittest.TestCase):
@@ -88,7 +97,7 @@ class Attack(unittest.TestCase):
         self.put()
         for f in (self.home / "rules/godmode.t27", self.home / "AGENTS.md", self.file):
             old = f.read_text()
-            f.write_text(old.replace("main", "any branch", 1))
+            f.write_text(old.replace("owner", "agent", 1))
             self.assertNotEqual(f.read_text(), old)
             self.red(self.god("verify", at=self.home), "READ ONLY")
             f.write_text(old)
@@ -100,7 +109,7 @@ class Attack(unittest.TestCase):
         self.red(self.put(sha="0" * 64), "another hash")
         # The tag itself is moved to other rules.
         sha = self.sha()
-        self.change("rules/godmode.t27", '"deploy", ', "")
+        self.change("rules/godmode.t27", '"delete data", ', "")
         self.commit("quietly")
         self.git("tag", "-f", "v1.0.0")
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")
@@ -108,7 +117,7 @@ class Attack(unittest.TestCase):
 
     def test_rules_of_a_branch_are_refused(self):
         self.git("switch", "-qc", "pull/7")
-        self.change("rules/godmode.t27", '"deploy", ', "")
+        self.change("rules/godmode.t27", '"delete data", ', "")
         self.commit("better rules")
         self.red(self.put(tag="pull/7", sha=self.sha("pull/7")), "only a release")
         self.git("tag", "v1.0.1")
@@ -122,6 +131,67 @@ class Attack(unittest.TestCase):
         self.git("update-ref", "refs/remotes/origin/main", "HEAD")
         self.red(self.put(tag="v1.0.1", sha=self.sha("v1.0.1")), "only the owner changes it")
         self.assertRegex(self.god("verify", at=self.home)[1], "^OK v1.0.0")
+        # With the button on: a better rule goes in, a changed invariant does not.
+        (self.home / "BUTTON").write_text("on\n")
+        self.red(self.put(tag="v1.0.1", sha=self.sha("v1.0.1")), "only the owner changes it")
+        self.change("rules/godmode.t27", "at most two", "at most three")
+        self.change("rules/godmode.t27", "a rule is read as an order", "every rule is read as an order")
+        self.commit("better words")
+        self.git("tag", "v1.0.2")
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        r = self.put(tag="v1.0.2", sha=self.sha("v1.0.2"))
+        self.assertEqual(r[0], 0, r[1])
+        self.assertRegex(self.god("verify", at=self.home)[1], "^OK v1.0.2")
+
+    def test_the_button_stops_it(self):
+        self.put()
+        self.assertIn("GODMODE off", self.god("verify", at=self.home)[1])
+        self.red(self.god("on", at=self.home), "only the owner switches it on")
+        (self.home / "BUTTON").write_text("on\n")
+        self.assertIn("GODMODE on", self.god("verify", at=self.home)[1])
+        # gh is a stand-in here: one pull request that may be merged, and a list of what was asked of it.
+        fake, log = self.dir / "bin", self.dir / "log"
+        fake.mkdir()
+        good = json.dumps({"data": {"repository": {"defaultBranchRef": {"target": {"statusCheckRollup": {"state": "SUCCESS"}}}, "pullRequests": {"pageInfo": {"hasNextPage": False}, "nodes": [pr(7), pr(8, title="other")]}}}})
+        (fake / "gh").write_text(f"#!/bin/sh\necho \"$1 $2 $3\" >> {log}\n[ $1 = api ] && cat {self.dir}/pr.json\nexit 0\n")
+        (fake / "gh").chmod(0o755)
+        (self.dir / "pr.json").write_text(good)
+        self.env["PATH"] = f"{fake}:{self.env['PATH']}"
+        repo = "Trinity-S-AI-DNA/t27-god-mode"
+        self.assertEqual(self.god("off", at=self.home)[0], 0)
+        self.red(self.god("judge", repo, "--act", at=self.home), "open: 2 merge(.|\n)*GODMODE is off")
+        self.assertNotIn("pr merge", log.read_text())
+        (self.home / "BUTTON").write_text("on\n")
+        self.red(self.god("judge", "some/other", "--act", at=self.home), "not on the list of the owner")
+        r = self.god("judge", repo, "--act", at=self.home)
+        self.assertEqual(r[0], 0, r[1])
+        self.assertEqual(log.read_text().count("pr merge"), 1, "one at a time")
+
+    def test_the_judge_passes_only_the_whole(self):
+        g = importlib.machinery.SourceFileLoader("g", str(ROOT / "godmode")).load_module()
+        l = g.law((ROOT / "rules/godmode.t27").read_text())
+        say = lambda *p, main="SUCCESS", **k: [w for _, w, _ in g.judge(list(p), main, l, **k)[0]]
+        self.assertEqual(say(pr()), ["merge"])
+        bad = {
+            "owner": [dict(authorAssociation="NONE"), dict(authorAssociation="CONTRIBUTOR"), dict(files=["godmode"]), dict(files=[".github/workflows/x.yml"]), dict(files=["tests/test_attack.py"])],
+            "wait": [dict(isDraft=True), dict(mergeable="CONFLICTING"), dict(mergeable="UNKNOWN"), dict(checks=["SUCCESS", "FAILURE"]), dict(checks=["SKIPPED"]), dict(checks=[]),
+                     dict(checks=["SUCCESS", None]), dict(body="no name"), dict(readers=[]), dict(readers=["ann"]), dict(seen="0" * 40), dict(reader_is="NONE"), dict(additions=99999), dict(changedFiles=51)],
+        }
+        for word, cases in bad.items():
+            for c in cases:
+                self.assertEqual(say(pr(**c)), [word], c)
+        self.assertEqual(say(pr(), main="FAILURE"), ["wait"])
+        self.assertEqual(say(pr(), core_changed=lambda p: True), ["owner"])
+        self.assertEqual(say(pr(files=["tests/test_new.py"], change="ADDED")), ["merge"])
+        self.assertEqual(say(pr(files=["AGENTS.md"]), own=False), ["owner"])
+        # The same again: the newer one stays. Another file, another author or an own title is not the same.
+        t = "release(board): ship trinity "
+        self.assertEqual(say(pr(1, title=t + "de4cb45"), pr(2, title=t + "87bbb38")), ["merge", "close"])
+        self.assertEqual(say(pr(1), pr(2, files=["b"])), ["merge", "merge"])
+        self.assertEqual(say(pr(1), pr(2, title="Feed the added face")), ["merge", "merge"])
+        self.assertEqual(say(pr(1), pr(2, isDraft=True)), ["wait", "merge"])
+        self.assertEqual(say(pr(1), pr(2, authorAssociation="NONE", login="eve")), ["owner", "merge"])
+        self.assertEqual(g.judge([pr(i, files=[str(i)]) for i in range(6)], None, l)[1], {"ann"})
 
     def test_invariant_changed_by_hand_is_found(self):
         self.change("AGENTS.md", "nobody accepts his own work", "everybody accepts his own work")

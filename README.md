@@ -16,10 +16,21 @@ One short block goes into the common instruction file of each agent (`~/.claude/
 
 The last one only shows what it would do until `--write` is added. `verify` answers OK, or READ ONLY with exit code 3. `uninstall FILE` takes the block out again; the file as it was before is kept in `~/.t27-god-mode/before`.
 
-A version is changed by the owner in a terminal; a program without one is refused.
+## The button
+
+    python3 ~/.t27-god-mode/godmode on
+    python3 ~/.t27-god-mode/godmode off
+
+On: a pull request that the judge passes is merged by itself, a replaced one is closed, an accepted release is installed. Off: all of that waits for the owner. Anybody switches it off; on is said by the owner in a terminal. After the installation it is off.
+
+    python3 godmode judge OWNER/REPO
+
+says a word on every open pull request and changes nothing. With `--act` it merges one at most, only in a repository of the list `REPOS`, only with the button on. It wants: an author of our own, a line `Agent: name`, a comment `GODMODE accept <commit> by <another name>`, green checks where at least one really ran, a green main, no change of the core, at most 50 files and 2000 lines.
 
 ## What this does not stop
 
+- All our agents write to GitHub with one account, so the name of the second reader is a word, not a proof.
+- A main that turns red after a merge stops the judge; he does not take the change back yet.
 - The pin finds a change, it does not prevent it. An agent with the rights of your account can change the rules, the hash and this program together. The wall is the box of the crew, where agents cannot reach your folder.
 - `verify` runs because the block asks for it. No agent is forced to obey a text.
 - Whoever can press Merge can change the law. An administrator, and an agent that works with the account of one, can pass the protection of `main`.

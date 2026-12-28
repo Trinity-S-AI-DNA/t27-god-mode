@@ -15,3 +15,5 @@ jobs:
           persist-credentials: false
       - run: python3 godmode check
       - run: python3 -m unittest -v tests/test_attack.py
+      # In a process of their own: a new test cannot soften the attack test.
+      - run: python3 -m unittest discover -v -s tests
