@@ -1,0 +1,4 @@
+# Addresses and commands a text for agents may name. A new line here is a change of the law: the owner reads it.
+https://github.com/Trinity-S-AI-DNA/t27-god-mode
+python3 ~/.t27-god-mode/godmode verify
+python3 godmode render
