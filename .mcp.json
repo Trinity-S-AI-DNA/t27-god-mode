@@ -1,0 +1,28 @@
+{
+  "mcp_servers": {
+    "t27-god-mode": {
+      "command": ["python3", "godmode_mcp_server.py"],
+      "args": ["--state-file", "state/godmode-mcp-state.json", "--stop-file", "STOP"],
+      "env": {
+        "MCP_PEPPER": "${MCP_PEPPER}"
+      },
+      "auth": {
+        "agent_token": "read + kill only",
+        "owner_token": "read + kill + resume + set_class"
+      },
+      "tools": [
+        "godmode_status",
+        "godmode_classes",
+        "godmode_queue",
+        "godmode_sieve_report",
+        "godmode_trace",
+        "godmode_kill",
+        "godmode_resume",
+        "godmode_set_class"
+      ],
+      "transport": "stdio",
+      "listen": "127.0.0.1",
+      "public_port": false
+    }
+  }
+}
