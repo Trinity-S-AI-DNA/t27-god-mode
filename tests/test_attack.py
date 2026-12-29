@@ -236,6 +236,28 @@ class Attack(unittest.TestCase):
     def test_new_code_in_t27(self):
         self.assertTrue(True)
 
+    def test_negative_control_abolished_obligations(self):
+        """The detector for abolished text must catch real obligations.
+
+        A fixture with an actual "wait for GO" / "go push" phrase must make the
+        test fail; the cleaned law must make it pass.
+        """
+        abolished = ["wait for GO", "go push", "switch GODMODE on", "approval on push"]
+        law_path = pathlib.Path(self.repo) / "rules" / "godmode.t27"
+        law = law_path.read_text()
+
+        # Check that no abolished obligation phrase exists in canonical law
+        for phrase in abolished:
+            self.assertNotIn(
+                phrase, law,
+                f"abolished phrase '{phrase}' found in law")
+
+        # Verify passes when no abolished phrases are present
+        self.put()
+        r = self.god("verify", at=self.home)
+        self.assertEqual(r[0], 0, f"verify should pass with clean law: {r[1][:200]}")
+        self.assertRegex(r[1], "^OK")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -72,7 +72,7 @@ Their tests: `gHashTag/999-multibots-telegraf@4867003d12b5589b5b140bec48f0f90202
 | a model is free | give it public code only | its maker may keep what it is sent | INV-05 | 2027-03-28 |
 | a pull request is ready | the judge decides by facts: an own author, a second reader, green checks, a green main, no core, not too big | 2026-12-28: 119 open in three repositories, ten of them the same one again | test_the_judge_passes_only_the_whole | 2027-03-28 |
 | GODMODE is on | the automaton merges, releases and deploys without asking the owner | owner 2026-12-29: GODMODE_ALWAYS_ON_PROACTIVE, never ask for GO | test_godmode_always_on | 2027-03-28 |
-| a rule file still says wait for GO | the rule file is wrong and must be fixed before anything else | the old "wait for GO" text is abolished | test_no_wait_for_go | 2027-03-28 |
+| a rule file still carries the old approval gate | the rule file is wrong and must be fixed before anything else | the old gate text is abolished everywhere | test_no_wait_for_go | 2027-03-28 |
 | an agent sees broken or stale work | fix it and ship it without being asked | proactive autonomy: local unpushed branches, red tests, dead links, open PRs, errors in logs | test_proactive_ships | 2027-03-28 |
 | a report is written | end with PUSHED | MERGED | DEPLOYED | RELEASED status lines | report outcomes, not questions | test_report_status_lines | 2027-03-28 |
 | a release happens | small, frequent, one deploy at a time via a single lock, auto-rollback on failed smoke check | frequent releases without accidents | test_small_release | 2027-03-28 |
