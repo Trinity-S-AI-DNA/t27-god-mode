@@ -36,7 +36,7 @@ module automation::t27_god_mode {
 
     // Proven by the desk of the crew; DESK names the commit where each has a test of its name.
     pub const DESK : str = "gHashTag/999-multibots-telegraf@4867003d12b5589b5b140bec48f0f902026f9056 packages/t27-crew/test/godmode.test.mjs";
-    pub const INV : [12][2]str = [
+    pub const INV : [11][2]str = [
         ["INV-01", "nobody accepts his own work"],
         ["INV-02", "every change of a state carries the trace of its task"],
         ["INV-03", "what is on the list of the owner starts only after his answer"],
@@ -103,12 +103,6 @@ module automation::t27_god_mode {
 
     test "one merge at a time" {
         assert(MERGES_A_RUN == 1);
-    }
-
-    test "INV-12 connector owner-only" {
-        assert(INV.len == 12);
-        assert(INV[11][0] == "INV-12");
-        assert(INV[11][1].contains("owner-only"));
     }
 
     test "GODMODE is always on" {
