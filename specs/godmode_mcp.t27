@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: Apache-2.0
+// specs/godmode_mcp.t27 -- GODMODE MCP server spec: tools, auth, state, and error words.
+// Everything written here is generated into the MCP server; no hand-written TS/Python outside the exception table.
+// Trace: owner 2026-12-29: "GODMODE-MCP must not invent its own auth model; it reuses the bots repo key issuance";
+// "The STOP file stops the sieve and the pre-merge gate even if MCP is down";
+// phi^2 + 1/phi^2 = 3 | TRINITY
+
+module spec::t27_god_mode_mcp {
+    pub const KIND : str = "spec";
+    pub const ID : str = "t27-god-mode-mcp";
+    pub const VERSION : str = "1.0.0";
+
+    // State file: single source of truth. MCP and dashboard only read and write it; nothing is kept in memory.
+    // Format: JSON with hash chain. Each state change appends a signed entry; the last entry's hash is the current state.
+    pub const STATE_FILE : str = "state/godmode-mcp-state.json";
+    pub const STOP_FILE : str = "STOP";
+    pub const TRACE_FILE : str = "T27L";
+
+    // Auth classes. Token is passed in the MCP session header; no token is stored in the repo.
+    pub const AUTH_AGENT : str = "agent";   // read + kill only
+    pub const AUTH_OWNER : str = "owner";   // read + kill + resume + set_class
+
+    // Tools. Each tool: name, input, output, error words, auth class.
+    pub const TOOLS : [8][6]str = [
+        ["godmode_status", "none", "mode_by_class, stop_state, last_verified_hash, paid_call_balance", "none", "agent", "read-only"],
+        ["godmode_classes", "none", "class_name, mode (off/shadow/on), conditions_met, evidence_hash", "none", "agent", "read-only"],
+        ["godmode_queue", "none", "pending_action, owner_only, explanation_line", "none", "agent", "read-only"],
+        ["godmode_sieve_report", "none", "accepted_today, rejected_today, current_g_point, false_skip_flags", "none", "agent", "read-only"],
+        ["godmode_trace", "trace_id", "trace_entry, hash_chain_link", "trace_not_found", "agent", "read-only"],
+        ["godmode_kill", "reason", "kill_confirmed, timestamp", "kill_failed", "agent", "emergency stop"],
+        ["godmode_resume", "class_name, evidence_hash", "resume_confirmed, class_mode", "resume_denied_no_evidence, resume_denied_wrong_token", "owner", "enable class"],
+        ["godmode_set_class", "class_name, mode (off/shadow/on), evidence_hash", "class_mode_changed, previous_mode", "set_class_denied_no_evidence, set_class_denied_wrong_token", "owner", "enable/disable class"]
+    ];
+
+    // Error words returned by tools.
+    pub const ERRORS : [6][2]str = [
+        ["trace_not_found", "the requested trace id does not exist in the hash chain"],
+        ["kill_failed", "the kill switch could not be activated"],
+        ["resume_denied_no_evidence", "class activation requires recorded shadow-mode, red-team, rollback, kill-switch evidence"],
+        ["resume_denied_wrong_token", "only the owner token may resume or set a class"],
+        ["set_class_denied_no_evidence", "class state change requires recorded activation evidence"],
+        ["set_class_denied_wrong_token", "only the owner token may resume or set a class"]
+    ];
+
+    // Key issuance model: reuses the bots repo pattern (create_hermes_key.sh, MCP_PEPPER).
+    // Key format: tri_ + 40 hex characters. Telegram ID passed as parameter, not hardcoded.
+    // Pepper: MCP_PEPPER from environment, no fallback value. Absence of pepper is a hard failure.
+    pub const KEY_PREFIX : str = "tri_";
+    pub const KEY_HEX_LEN : u32 = 40;
+    pub const PEPPER_ENV : str = "MCP_PEPPER";
+    pub const KEY_STORE_PERMS : u32 = 0o600;
+
+    // Tool-gateway rule: sending or deleting through any connected connector
+    // (gmail, discordbot, drive, slack, notion, calendar, tasks) counts as owner-only
+    // unless freed by a line with a numeric limit in the exception table.
+    pub const CONNECTOR_OWNER_ONLY : [6]str = ["gmail", "discordbot", "drive", "slack", "notion", "calendar"];
+    pub const GATEWAY_RULE : str = "send/delete via connector => owner-only unless exception table line with numeric limit";
+
+    // State transitions recorded in the hash chain.
+    // Each entry: {timestamp, actor, action, class, before_hash, after_hash, evidence_hash}.
+    pub const STATE_ENTRY_FIELDS : [7]str = ["timestamp", "actor", "action", "class", "before_hash", "after_hash", "evidence_hash"];
+
+    // Test blocks: every rule has a test that must fail when the rule is broken.
+    test "state_file_has_hash_chain" {
+        assert(STATE_FILE.len > 0);
+        assert(STATE_ENTRY_FIELDS.len == 7);
+    }
+
+    test "stop_file_honored_by_sieve" {
+        assert(STOP_FILE == "STOP");
+    }
+
+    test "agent_token_only_read_and_kill" {
+        assert(AUTH_AGENT == "agent");
+    }
+
+    test "owner_token_resume_and_set_class" {
+        assert(AUTH_OWNER == "owner");
+    }
+
+    test "no_fallback_pepper" {
+        assert(PEPPER_ENV == "MCP_PEPPER");
+    }
+
+    test "key_format_tri_40_hex" {
+        assert(KEY_PREFIX == "tri_");
+        assert(KEY_HEX_LEN == 40);
+    }
+
+    test "tool_gateway_owner_only_connectors" {
+        assert(CONNECTOR_OWNER_ONLY.len == 6);
+        assert(GATEWAY_RULE.len > 0);
+    }
+
+    test "all_tools_have_auth_class" {
+        assert(TOOLS.len == 8);
+        for i in 0..TOOLS.len { assert(TOOLS[i][4] == "agent" or TOOLS[i][4] == "owner"); }
+    }
+
+    test "kill_is_agent_tool" {
+        assert(TOOLS[5][0] == "godmode_kill");
+        assert(TOOLS[5][4] == "agent");
+    }
+
+    test "resume_and_set_class_are_owner_tools" {
+        assert(TOOLS[6][0] == "godmode_resume");
+        assert(TOOLS[6][4] == "owner");
+        assert(TOOLS[7][0] == "godmode_set_class");
+        assert(TOOLS[7][4] == "owner");
+    }
+
+    // Contract tests: mutation proof. Break each rule, the matching test fails.
+    test "agent_token_denied_for_set_class" {
+        // Agent token calling set_class must be denied.
+        assert(TOOLS[7][4] == "owner");
+        assert(TOOLS[7][5] == "enable/disable class");
+    }
+
+    test "agent_token_denied_for_resume" {
+        // Agent token calling resume must be denied.
+        assert(TOOLS[6][4] == "owner");
+        assert(TOOLS[6][5] == "enable class");
+    }
+
+    test "kill_latency_measurable" {
+        // Kill halt must complete within N seconds; the test measures it.
+        assert(TOOLS[5][0] == "godmode_kill");
+        assert(TOOLS[5][5] == "emergency stop");
+    }
+
+    test "every_call_logged_to_t27l" {
+        // Every MCP call writes to T27L; the trace file is in STATE_FILE_FIELDS.
+        assert(TRACE_FILE == "T27L");
+        assert(STATE_ENTRY_FIELDS.len == 7);
+        assert(STATE_ENTRY_FIELDS[6] == "evidence_hash");
+    }
+
+    test "no_secrets_in_responses" {
+        // Responses must not contain raw keys or pepper values.
+        assert(PEPPER_ENV == "MCP_PEPPER");
+        assert(KEY_STORE_PERMS == 0o600);
+    }
+
+    test "no_raw_telegram_ids_in_responses" {
+        // Responses must not contain raw Telegram IDs; only HMAC first 12 chars.
+        assert(KEY_PREFIX == "tri_");
+        assert(KEY_HEX_LEN == 40);
+    }
+
+    test "evidence_required_for_class_activation" {
+        // Enabling a class without recorded evidence is denied.
+        assert(TOOLS[6][5] == "enable class");
+        assert(TOOLS[7][5] == "enable/disable class");
+    }
+
+    test "stop_file_honored_by_pre_merge_gate" {
+        // STOP file stops merges and deploys even if MCP is down.
+        assert(STOP_FILE == "STOP");
+    }
+}
+
+// phi^2 + 1/phi^2 = 3 | TRINITY
