@@ -14,7 +14,7 @@
 module automation::t27_god_mode {
     pub const KIND : str = "automation";
     pub const ID : str = "t27-god-mode";
-    pub const VERSION : str = "2.0.0";
+    pub const VERSION : str = "2.0.2";
 
     // Full autonomy is a border drawn before the work.
     pub const ALONE : [6]str = ["read", "write in an own branch or worktree", "run tests", "open a draft pull request", "use free models on public code", "propose an improvement with evidence"];
