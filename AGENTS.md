@@ -1,4 +1,4 @@
-# GODMODE 2.0.0
+# GODMODE 2.0.3
 
 Written by `python3 godmode render` from `rules/godmode.t27`. Do not edit it here.
 
